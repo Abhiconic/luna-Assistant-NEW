@@ -4,13 +4,12 @@ import pyttsx3
 import requests
 from google import genai
 from google.genai import types
-from gtts import gTTS
 import pygame
 import os
-from pydub import AudioSegment
 import pywhatkit as kit
 import threading
-
+import asyncio
+import edge_tts
 
 r = sr.Recognizer()
 
@@ -40,22 +39,27 @@ def listen_background():
         pass
 
 
+async def edge_tts_async(text):
+    communicate = edge_tts.Communicate(
+        text,
+        "en-IN-NeerjaNeural",  # Indian male voice
+        rate="+15%"             # faster speech
+    ) 
+    await communicate.save("commands.mp3")
+
+
 def speak(text):
-        # """Speak text using gTTS + pygame and allow voice interruption."""
+    # """Speak text using Edge-TTS + pygame and allow voice interruption."""
     global stop_flag
     stop_flag = False
 
-    tts = gTTS(text)
-    tts.save('commands.mp3')
+    # Generate speech asynchronously
+    asyncio.run(edge_tts_async(text))
 
     # Initialize Pygame
     pygame.init()
-    # Initialize the mixer
     pygame.mixer.init()
-    # Load your MP3 file
-    pygame.mixer.music.load('commands.mp3')
-
-    # Play the music
+    pygame.mixer.music.load("commands.mp3")
     pygame.mixer.music.play()
 
     # Start background thread to listen for "stop"
@@ -70,20 +74,20 @@ def speak(text):
         pygame.time.Clock().tick(10)
 
     pygame.mixer.music.unload()
-    os.remove('commands.mp3')
+    os.remove("commands.mp3")
 
 
-def speak_old(text):
-    engine = pyttsx3.init('sapi5')
-    engine.say(text)
-    engine.runAndWait()
+# def speak_old(text):
+#     engine = pyttsx3.init('sapi5')
+#     engine.say(text)
+#     engine.runAndWait()
 
 def AIProcess(command):
     client = genai.Client(api_key="AIzaSyCQz3IzORsZ4tjcKb_AGgLgjCKn-SNkQEo",)
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents = (command),
+        model="gemini-2.0-flash",
+        contents = f"Answer briefly and clearly in 2-3 sentences: {(command)}",
         config=types.GenerateContentConfig(
             thinking_config=types.ThinkingConfig(thinking_budget=0) # Disables thinking
         ),
@@ -161,11 +165,11 @@ if __name__ == "__main__":
         print("Recognizing...")
         try:
             with sr.Microphone() as source:
-                print("Say 'hello' to activate.")
+                print("Say 'OK Luna' to activate.")
                 r.adjust_for_ambient_noise(source, duration=0.5)
                 audio = r.listen(source, timeout=3)
                 word = r.recognize_google(audio)
-            if(word.lower() == "hello"):
+            if(word.lower() == "ok luna" or word.lower() == "okay luna"):
                 speak("Yes master, I'm listening.")
                 # Listen For Command
                 with sr.Microphone() as source:
