@@ -16,6 +16,8 @@ import difflib
 import time
 import ctypes  # for LockWorkStation on Windows
 import concurrent.futures
+from website_handler import try_manual_site_open, smart_open_website
+
 
 # ------------------ Config ------------------
 DEVICE_INDEX = None  # set to an int if you want to force a mic (use list_mics.py to find index)
@@ -287,15 +289,21 @@ def smart_open_website(spoken_phrase):
     webbrowser.open("https://" + fallback)
 
 # ----------------- Main command processor -----------------
+# ----------------- Main command processor -----------------
 def processCommand(c):
     if not c:
         return
     c_lower = c.lower().strip()
 
-    # WEBSITE OPENING (smart)
+    # WEBSITE OPENING
     if c_lower.startswith("open "):
-        # everything after the first 'open'
         phrase = c_lower.replace("open", "", 1).strip()
+
+        # 1) Try manual mapped sites FIRST (fastest)
+        if try_manual_site_open(phrase, speak):
+            return
+
+        # 2) If manual not matched → use smart opener
         smart_open_website(phrase)
         return
 
@@ -325,7 +333,9 @@ def processCommand(c):
     # News
     if "news" in c_lower:
         try:
-            r = requests.get(f"https://newsapi.org/v2/everything?q=India&language=en&sortBy=publishedAt&apiKey={newsapi}")
+            r = requests.get(
+                f"https://newsapi.org/v2/everything?q=India&language=en&sortBy=publishedAt&apiKey={newsapi}"
+            )
             if r.status_code == 200:
                 data = r.json()
                 articles = data.get('articles', [])
@@ -347,6 +357,7 @@ def processCommand(c):
     # Default: AI answers via Gemini
     output = AIProcess(c)
     speak(output)
+
 
 # ----------------- Background wake-listening -----------------
 recognizer = sr.Recognizer()
