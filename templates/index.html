@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luna AI Dashboard</title>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.4);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.4);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(59, 130, 246, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.12) 0%, transparent 50%);
+            color: var(--text-main);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Animated Gradient Border for panels */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .glass-panel::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 24px;
+            padding: 24px;
+            height: calc(100vh - 48px);
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* Status Header */
+        .status-box {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .status-box h2 {
+            margin: 0 0 10px 0;
+            font-size: 28px;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Audio Wave Animation */
+        .audio-wave {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            height: 30px;
+            margin-bottom: 15px;
+        }
+        .bar {
+            width: 4px;
+            background: var(--accent);
+            border-radius: 4px;
+            animation: sound 0ms -800ms linear infinite alternate;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+        @keyframes sound {
+            0% { height: 4px; opacity: 0.5; }
+            100% { height: 24px; opacity: 1; }
+        }
+        .bar:nth-child(1) { height: 4px; animation-duration: 474ms; }
+        .bar:nth-child(2) { height: 12px; animation-duration: 433ms; }
+        .bar:nth-child(3) { height: 20px; animation-duration: 407ms; }
+        .bar:nth-child(4) { height: 10px; animation-duration: 458ms; }
+        .bar:nth-child(5) { height: 4px; animation-duration: 400ms; }
+
+        .memory-box {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+        .memory-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .memory-header h3 { margin: 0; color: #a78bfa; font-size: 1.1em; }
+        
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 8px;
+            border-radius: 8px;
+        }
+        .icon-btn:hover {
+            color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .fact-item {
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+            color: var(--text-muted);
+            border-left: 2px solid #a78bfa;
+        }
+
+        /* Main Chat Area */
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--glass-border);
+            margin-bottom: -10px;
+        }
+        .chat-header h3 { margin: 0; color: #e2e8f0; font-size: 1.2em; }
+
+        .chat-history {
+            flex-grow: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-right: 10px;
+        }
+
+        /* Scrollbar styles */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+        .message {
+            max-width: 75%;
+            padding: 16px 20px;
+            border-radius: 16px;
+            line-height: 1.6;
+            animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            font-size: 0.95em;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .msg-user {
+            background: rgba(255, 255, 255, 0.08);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+            color: #f8fafc;
+        }
+
+        .msg-assistant {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15));
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #f8fafc;
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.05);
+        }
+
+        /* Chat Input */
+        .input-area {
+            display: flex;
+            gap: 12px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            background: transparent;
+            border: none;
+            padding: 10px 15px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input[type="text"]::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 0 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .send-btn:hover {
+            background: #2563eb;
+            box-shadow: 0 0 20px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="glass-panel status-box">
+                <div class="audio-wave">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+                <h2>Luna AI</h2>
+                <p style="color: #10b981; margin: 0; font-size: 0.9em; font-weight: 500;"><i class="fa-solid fa-circle-check"></i> Systems Online</p>
+            </div>
+            
+            <div class="glass-panel memory-box">
+                <div class="memory-header">
+                    <h3><i class="fa-solid fa-brain"></i> Memory Bank</h3>
+                    <button class="icon-btn" onclick="clearFacts()" title="Erase All Memory"><i class="fa-solid fa-trash-can"></i></button>
+                </div>
+                <div id="facts-container" style="flex-grow: 1; overflow-y: auto;">
+                    <div class="fact-item">Loading memories...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="chat-container glass-panel" style="padding: 0; display: flex; flex-direction: column; overflow: hidden;">
+            <div style="padding: 24px 24px 0 24px;">
+                <div class="chat-header">
+                    <h3><i class="fa-regular fa-comments"></i> Conversation</h3>
+                    <button class="icon-btn" onclick="clearChat()" title="Clear Chat History"><i class="fa-solid fa-eraser"></i></button>
+                </div>
+            </div>
+
+            <div class="chat-history" id="chat-history" style="padding: 20px 24px;">
+                <!-- Messages injected here -->
+            </div>
+
+            <div style="padding: 0 24px 24px 24px;">
+                <div class="input-area">
+                    <input type="text" id="chat-input" placeholder="Type a command for Luna..." autocomplete="off">
+                    <button class="send-btn" onclick="sendMessage()">
+                        <span>Send</span> <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let lastHistoryLength = 0;
+        let lastFactsLength = 0;
+
+        function updateUI() {
+            fetch('/api/data')
+                .then(res => res.json())
+                .then(data => {
+                    // Update Facts
+                    if (data.facts.length !== lastFactsLength) {
+                        const factsHtml = data.facts.map(f => `<div class="fact-item"><i class="fa-solid fa-quote-left" style="font-size: 0.7em; opacity: 0.5; margin-right: 5px;"></i> ${f}</div>`).join('');
+                        document.getElementById('facts-container').innerHTML = factsHtml || '<div class="fact-item" style="text-align:center; border:none; margin-top: 20px;"><i class="fa-solid fa-wind" style="font-size: 2em; opacity: 0.2;"></i><br><br>No memories yet.</div>';
+                        lastFactsLength = data.facts.length;
+                    }
+
+                    // Update Chat History
+                    if (data.chat_history.length !== lastHistoryLength) {
+                        const chatContainer = document.getElementById('chat-history');
+                        chatContainer.innerHTML = ''; 
+                        
+                        if (data.chat_history.length === 0) {
+                            chatContainer.innerHTML = '<div style="height: 100%; display: flex; align-items: center; justify-content: center; opacity: 0.2; flex-direction: column;"><i class="fa-solid fa-microphone-lines" style="font-size: 4em; margin-bottom: 15px;"></i><p>Speak or type to begin</p></div>';
+                        } else {
+                            data.chat_history.forEach(msg => {
+                                const div = document.createElement('div');
+                                div.className = `message msg-${msg.role}`;
+                                // Support multiline
+                                div.innerHTML = msg.content.replace(/\n/g, '<br>');
+                                chatContainer.appendChild(div);
+                            });
+                        }
+                        
+                        chatContainer.scrollTop = chatContainer.scrollHeight;
+                        lastHistoryLength = data.chat_history.length;
+                    }
+                })
+                .catch(err => console.error("Data fetch error:", err));
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = ''; 
+
+            fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            }).catch(err => console.error("Send error:", err));
+        }
+
+        function clearChat() {
+            fetch('/api/clear_chat', { method: 'POST' });
+            lastHistoryLength = -1; // force refresh
+            updateUI();
+        }
+
+        function clearFacts() {
+            if(confirm("Are you sure you want to permanently delete all of Luna's memories?")) {
+                fetch('/api/clear_facts', { method: 'POST' });
+                lastFactsLength = -1; // force refresh
+                updateUI();
+            }
+        }
+
+        document.getElementById('chat-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        setInterval(updateUI, 1000);
+        updateUI();
+    </script>
+</body>
+</html>
